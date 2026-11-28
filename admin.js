@@ -38,13 +38,15 @@ async function startOnlineVisitors(){
 
 const promoMonthNames=['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
 function initPromoMonthControls(){
- const select=$('promoMonthYear');if(!select)return;
- const currentYear=new Date().getFullYear();
- select.replaceChildren(...Array.from({length:6},(_,i)=>{const option=document.createElement('option');option.value=String(currentYear+i);option.textContent=String(currentYear+i);return option;}));
- select.value=String(currentYear);select.onchange=loadPromoMonthSettings;loadPromoMonthSettings();
+ const input=$('promoMonthYear');if(!input)return;
+ input.type='number';input.min='2026';input.max='9999';input.step='1';
+ input.value=String(new Date().getFullYear());
+ input.onchange=loadPromoMonthSettings;input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();loadPromoMonthSettings();}};
+ loadPromoMonthSettings();
 }
 async function loadPromoMonthSettings(){
  const year=Number($('promoMonthYear')?.value||new Date().getFullYear()),host=$('promoMonthsList'),status=$('promoMonthsMessage');if(!host)return;
+ if(!Number.isInteger(year)||year<2026||year>9999){status.textContent='دخل سنة صحيحة بين 2026 و9999.';return;}
  status.textContent='كنحمّلو إعدادات الأشهر…';host.replaceChildren();
  const {data,error}=await db.from('promo_month_settings').select('month_start,is_open').gte('month_start',year+'-01-01').lt('month_start',(year+1)+'-01-01');
  if(error){status.textContent='تعذر تحميل الأشهر: '+error.message;return;}
