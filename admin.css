@@ -24,3 +24,24 @@
 
 /* PROMO month availability controls */
 .promo-month-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.promo-month-row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;padding:12px;background:#101010;border:1px solid var(--line);border-radius:10px}.promo-month-row strong{font-size:14px}.promo-month-state{grid-column:1;grid-row:2;font-size:12px}.promo-month-state.is-open{color:#5bc58a}.promo-month-state.is-closed{color:var(--muted)}.promo-month-row button{grid-column:2;grid-row:1/3;white-space:nowrap}@media(max-width:600px){.promo-month-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.promo-month-row{padding:10px}.promo-month-row button{font-size:11px;padding:8px}}
+
+
+/* PROMO months — one clean, ordered group */
+.promo-month-admin{padding:20px;margin:18px 0 24px;border-radius:18px}
+.promo-month-admin>.section-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px}
+.promo-month-admin>.section-head>div{min-width:0}
+.promo-month-admin .section-head select{width:130px;max-width:130px;flex:0 0 130px}
+.promo-month-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:14px;background:rgba(255,255,255,.025);border:1px solid var(--line);border-radius:14px}
+.promo-month-row{min-width:0;display:flex;flex-direction:column;align-items:stretch;gap:9px;padding:13px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.promo-month-row strong{font-size:14px;line-height:1.3}
+.promo-month-state{font-size:12px;font-weight:700}
+.promo-month-row button{width:100%;min-height:36px;margin-top:2px;white-space:normal}
+@media(max-width:900px){.promo-month-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){
+ .promo-month-admin{padding:14px}
+ .promo-month-admin>.section-head{align-items:stretch;flex-direction:column;gap:12px}
+ .promo-month-admin .section-head select{width:100%;max-width:none;flex:initial}
+ .promo-month-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:9px}
+ .promo-month-row{padding:10px;gap:7px}
+ .promo-month-row button{font-size:11px;padding:8px 5px;min-height:34px}
+}
