@@ -90,8 +90,8 @@
 .promo-calendar{direction:rtl;background:#f5f4ef;color:#20221f;border:1px solid #d9d6cb;border-radius:3px;padding:16px}
 .promo-calendar-head strong{color:#262820;font-size:16px}
 .promo-calendar-head button{background:#fff;border:1px solid #d4d2c8;color:#333}
-.promo-calendar-week{direction:rtl;color:#555;font-weight:700;font-size:11px}
-.promo-calendar-days{direction:rtl;gap:5px}
+.promo-calendar-week{direction:ltr;color:#555;font-weight:700;font-size:11px}
+.promo-calendar-days{direction:ltr;gap:5px}
 .promo-day{aspect-ratio:auto;min-height:68px;border-radius:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:7px 2px}
 .promo-day-number{font-size:16px;line-height:1.1}
 .promo-day-status{font-size:9px;font-weight:600;line-height:1.1}
