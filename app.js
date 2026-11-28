@@ -279,16 +279,19 @@ function renderProducts(){
  const categories=menuCategories().filter(category=>active==="TOUT"||category===active);
  const list=products.filter(p=>categories.includes(String(p.cat||"").trim().toUpperCase()));
  container.innerHTML="";
+ let renderedProductIndex=0;
  categories.forEach(category=>{
   const group= list.filter(p=>String(p.cat||"").toUpperCase()===category);
   if(!group.length)return;
   const heading=document.createElement("h2");heading.className="menu-category-heading";heading.textContent=category;
   container.append(heading);
   group.forEach(p=>{
+  const loadImmediately=renderedProductIndex<4;
+  renderedProductIndex++;
   const card=document.createElement("article");
   card.className="product";card.dataset.detail=p.id;card.tabIndex=0;card.setAttribute("role","button");card.setAttribute("aria-label","Voir "+p.name);
   const photo=document.createElement("div");photo.className="product-photo";
-  const productImage=document.createElement("img");productImage.className="product-photo-image";productImage.alt=p.name||"Produit";productImage.loading="lazy";productImage.decoding="async";productImage.fetchPriority="low";
+  const productImage=document.createElement("img");productImage.className="product-photo-image";productImage.alt=p.name||"Produit";productImage.loading=loadImmediately?"eager":"lazy";productImage.decoding="async";productImage.fetchPriority=loadImmediately?"high":"low";
   productImage.onerror=()=>{const fallback=document.createElement("div");fallback.className="photo-fallback";fallback.textContent="Photo indisponible";photo.replaceChildren(fallback)};
   if(p.img)productImage.src=p.img;else productImage.onerror();
   if(p.img)photo.append(productImage);
