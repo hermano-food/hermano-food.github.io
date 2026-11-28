@@ -184,11 +184,9 @@ function renderProducts(){
   const prevMonth=calendar.querySelector('.promo-month-prev');
   const nextMonth=calendar.querySelector('.promo-month-next');
   const todayDate=new Date();todayDate.setHours(0,0,0,0);
-  const promoStart=new Date(CONFIG.promo.startDate+"T00:00:00");
-  const promoEnd=new Date(CONFIG.promo.endDate+"T00:00:00");
-  const firstAllowedMonth=new Date(promoStart.getFullYear(),promoStart.getMonth(),1);
-  const lastAllowedMonth=new Date(promoEnd.getFullYear(),promoEnd.getMonth(),1);
-  let shownMonth=new Date(firstAllowedMonth);
+  let openPromoMonths=new Set();
+  let firstAllowedMonth=null,lastAllowedMonth=null;
+  let shownMonth=new Date(todayDate.getFullYear(),todayDate.getMonth(),1);
   let bookedPromoDates=new Set();
   let availabilityLoaded=false;
   const dateKey=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
@@ -197,7 +195,13 @@ function renderProducts(){
    try{
     const response=await fetch(SUPABASE_URL+"/functions/v1/customer-submit",{method:"POST",headers:{apikey:SUPABASE_PUBLIC_KEY,Authorization:"Bearer "+SUPABASE_PUBLIC_KEY,"Content-Type":"application/json"},body:JSON.stringify({action:"promo_availability"})});
     const result=await response.json();if(!response.ok)throw new Error(result.error||"Disponibilités indisponibles");
-    bookedPromoDates=new Set(result.reserved_dates||[]);availabilityLoaded=true;drawPromoCalendar();
+    bookedPromoDates=new Set(result.reserved_dates||[]);openPromoMonths=new Set(result.open_months||[]);
+    const sortedMonths=[...openPromoMonths].sort();
+    firstAllowedMonth=sortedMonths.length?new Date(sortedMonths[0]+"T00:00:00"):null;
+    lastAllowedMonth=sortedMonths.length?new Date(sortedMonths[sortedMonths.length-1]+"T00:00:00"):null;
+    if(firstAllowedMonth&&shownMonth<firstAllowedMonth)shownMonth=new Date(firstAllowedMonth);
+    if(lastAllowedMonth&&shownMonth>lastAllowedMonth)shownMonth=new Date(lastAllowedMonth);
+    availabilityLoaded=true;drawPromoCalendar();
    }catch(error){hint.textContent="Impossible de charger les dates. Réessaie dans un instant.";console.warn("Promo calendar:",error.message)}
   }
   function drawPromoCalendar(){
@@ -208,19 +212,20 @@ function renderProducts(){
    for(let i=0;i<firstDay;i++){const blank=document.createElement("span");blank.className="promo-day blank";daysBox.append(blank)}
    for(let n=1;n<=count;n++){
     const d=new Date(shownMonth.getFullYear(),shownMonth.getMonth(),n);const key=dateKey(d);
-    const outsideRange=d<promoStart||d>promoEnd;const past=d<todayDate||outsideRange;const full=bookedPromoDates.has(key);
-    const state=past?"past":full?"full":"available";
+    const monthKey=key.slice(0,7)+"-01";const monthIsOpen=openPromoMonths.has(monthKey);
+    const past=d<todayDate;const full=bookedPromoDates.has(key);
+    const state=past?"past":!monthIsOpen?"closed":full?"full":"available";
     const btn=document.createElement("button");btn.type="button";btn.className="promo-day "+state+(dateInput.value===key?" selected":"");
     const number=document.createElement("b");number.className="promo-day-number";number.textContent=String(n);
-    const status=document.createElement("small");status.className="promo-day-status";status.textContent=past?"—":full?"محجوز":"متاح";
-    btn.append(number,status);btn.disabled=past||full||!availabilityLoaded;
-    btn.setAttribute("aria-label",key+(full?", محجوز":past?", منتهي":", متاح"));
-    if(!past&&!full)btn.onclick=()=>{dateInput.value=key;drawPromoCalendar();hint.textContent="التاريخ المختار: "+d.toLocaleDateString("ar-MA");};
+    const status=document.createElement("small");status.className="promo-day-status";status.textContent=past?"—":!monthIsOpen?"مغلق":full?"محجوز":"متاح";
+    btn.append(number,status);btn.disabled=past||!monthIsOpen||full||!availabilityLoaded;
+    btn.setAttribute("aria-label",key+(past?", منتهي":!monthIsOpen?", الشهر مغلق":full?", محجوز":", متاح"));
+    if(!past&&monthIsOpen&&!full)btn.onclick=()=>{dateInput.value=key;drawPromoCalendar();hint.textContent="التاريخ المختار: "+d.toLocaleDateString("ar-MA");};
     daysBox.append(btn);
    }
-   prevMonth.disabled=shownMonth<=firstAllowedMonth;
-   nextMonth.disabled=shownMonth>=lastAllowedMonth;
-   if(availabilityLoaded&&!dateInput.value)hint.textContent="اختار نهار بالأخضر، والأحمر راه محجوز.";
+   prevMonth.disabled=!firstAllowedMonth||shownMonth<=firstAllowedMonth;
+   nextMonth.disabled=!lastAllowedMonth||shownMonth>=lastAllowedMonth;
+   if(availabilityLoaded&&!dateInput.value)hint.textContent=openPromoMonths.size?"الأشهر المفتوحة متاحة للحجز، والأشهر المغلقة ما كتقبلش الحجوزات.":"الحجوزات PROMO غير مفتوحة حالياً.";
   }
   prevMonth.onclick=()=>{if(!prevMonth.disabled){shownMonth=new Date(shownMonth.getFullYear(),shownMonth.getMonth()-1,1);drawPromoCalendar()}};
   nextMonth.onclick=()=>{if(!nextMonth.disabled){shownMonth=new Date(shownMonth.getFullYear(),shownMonth.getMonth()+1,1);drawPromoCalendar()}};
@@ -250,7 +255,7 @@ function renderProducts(){
    e.preventDefault();const p=products.find(x=>x.id===Number(form.dataset.product));const data=new FormData(form);
    const time=String(data.get("time"));
    const chosenDate=String(data.get("date")||"");
-   if(!chosenDate||chosenDate<CONFIG.promo.startDate||chosenDate>CONFIG.promo.endDate){alert("Choisis une date comprise entre le "+CONFIG.promo.startDate+" et le "+CONFIG.promo.endDate+".");return;}
+   if(!chosenDate||chosenDate<dateKey(todayDate)||!openPromoMonths.has(chosenDate.slice(0,7)+"-01")){alert("Ce mois n'est pas ouvert aux réservations PROMO. Choisis un mois disponible.");return;}
    if(!time){alert("Choisis une heure dans les créneaux proposés.");return;}
    if(!p){alert("Choisis d’abord un produit promotionnel.");return}
    if(time<CONFIG.hours.opens&&time!==CONFIG.hours.closes){alert("Choisis une heure entre "+CONFIG.hours.opens+" et "+CONFIG.hours.closes+".");return}
