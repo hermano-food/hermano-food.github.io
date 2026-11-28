@@ -36,12 +36,39 @@ async function startOnlineVisitors(){
  if(!visitorCountTimer)visitorCountTimer=setInterval(()=>{refreshVisitorCount();refreshVisitorPeriod()},30000);
 }
 
+const promoMonthNames=['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
+function initPromoMonthControls(){
+ const select=$('promoMonthYear');if(!select)return;
+ const currentYear=new Date().getFullYear();
+ select.replaceChildren(...Array.from({length:6},(_,i)=>{const option=document.createElement('option');option.value=String(currentYear+i);option.textContent=String(currentYear+i);return option;}));
+ select.value=String(currentYear);select.onchange=loadPromoMonthSettings;loadPromoMonthSettings();
+}
+async function loadPromoMonthSettings(){
+ const year=Number($('promoMonthYear')?.value||new Date().getFullYear()),host=$('promoMonthsList'),status=$('promoMonthsMessage');if(!host)return;
+ status.textContent='كنحمّلو إعدادات الأشهر…';host.replaceChildren();
+ const {data,error}=await db.from('promo_month_settings').select('month_start,is_open').gte('month_start',year+'-01-01').lt('month_start',(year+1)+'-01-01');
+ if(error){status.textContent='تعذر تحميل الأشهر: '+error.message;return;}
+ const settings=new Map((data||[]).map(row=>[row.month_start,row.is_open]));
+ promoMonthNames.forEach((name,index)=>{
+  const key=year+'-'+String(index+1).padStart(2,'0')+'-01',isOpen=settings.get(key)===true;
+  const row=document.createElement('div');row.className='promo-month-row';
+  const label=document.createElement('strong');label.textContent=name;
+  const state=document.createElement('span');state.className='promo-month-state '+(isOpen?'is-open':'is-closed');state.textContent=isOpen?'مفتوح':'مغلق';
+  const toggle=document.createElement('button');toggle.type='button';toggle.className=isOpen?'ghost small':'primary small';toggle.textContent=isOpen?'إغلاق الشهر':'فتح الشهر';
+  toggle.onclick=async()=>{toggle.disabled=true;status.textContent='كنحدّثو '+name+'…';try{
+   const {error:saveError}=await db.from('promo_month_settings').upsert({month_start:key,is_open:!isOpen,updated_at:new Date().toISOString()},{onConflict:'month_start'});
+   if(saveError)throw saveError;await loadPromoMonthSettings();status.textContent='تحدّث '+name+' بنجاح. تقويم الزبائن غادي يتحدّث تلقائياً.';
+  }catch(e){toggle.disabled=false;status.textContent='ما قدرناش نحدّثو الشهر: '+e.message;}};
+  row.append(label,state,toggle);host.append(row);
+ });
+ status.textContent='اختار الأشهر اللي بغيتي تكون متاحة للحجز.';
+}
 const PUSH_VAPID_PUBLIC_KEY='BLxjMakR_fVbdx5EBqXt2mO4Dvt9kxkZ2LTlfPDArsEnGYlY486e2v_qPXX-FGYQCk5yib9EDVLg_AH-ROJQlEU';
 function pushKeyBytes(value){const pad='='.repeat((4-value.length%4)%4);const raw=atob((value+pad).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(raw,c=>c.charCodeAt(0))}
 async function requestOrderNotifications(){if(!('Notification'in window)||!('serviceWorker'in navigator)||!('PushManager'in window)){msg('Les notifications Push ne sont pas prises en charge sur cet appareil.');return}try{const permission=await Notification.requestPermission();if(permission!=='granted'){msg('Autorise les notifications dans les paramètres du navigateur.');return}const reg=await navigator.serviceWorker.register('/sw.js');let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:pushKeyBytes(PUSH_VAPID_PUBLIC_KEY)});const {data,error}=await db.functions.invoke('driver-portal',{body:{action:'push_subscribe_admin',subscription:sub.toJSON()}});if(error||data?.error)throw error||new Error(data.error);if($('enableNotifications'))$('enableNotifications').textContent='Notifications activées ✓';msg('Notifications Push activées sur cet appareil.')}catch(e){msg('Impossible d’activer les notifications : '+(e.message||e))}}
 async function notifyNewOrder(order){if(!('Notification'in window)||Notification.permission!=='granted')return;const title='Nouvelle commande HERMANO';const body=(order.customer_name||'Client')+' · '+money(order.total)+' · '+new Date(order.created_at).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});try{const reg=await navigator.serviceWorker?.ready;if(reg)await reg.showNotification(title,{body,icon:'/icons/admin.svg',badge:'/icons/badge.svg',tag:'order-'+order.id,renotify:true,data:{url:'/admin.html'}});else new Notification(title,{body})}catch(e){console.warn('Notification:',e)}}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-async function enter(user){const {data:admin,error}=await db.from('admin_users').select('user_id').eq('user_id',user.id).maybeSingle();if(error||!admin){await db.auth.signOut();throw new Error('Ce compte ne possède pas les droits administrateur.')} startOnlineVisitors();$('login').hidden=true;$('dashboard').hidden=false;$('logout').hidden=false;$('who').textContent=user.email;await loadAll();const promoTarget=new URLSearchParams(location.search).get('promo');if(promoTarget){document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.tab==='promos'));['orders','promos','products','drivers'].forEach(id=>$(id).hidden=id!=='promos');renderPromos();}initTrackingMap();await refreshTracking();if(!trackingTimer)trackingTimer=setInterval(()=>{if(document.visibilityState==='visible')refreshTracking()},3000);if(!dataRefreshTimer)dataRefreshTimer=setInterval(()=>{const dialog=$('productDialog');const active=document.activeElement;const editing=dialog?.open||active?.matches('input,textarea,select');if(document.visibilityState==='visible'&&!editing&&!dataRefreshBusy)loadAll()},3000)}
+async function enter(user){const {data:admin,error}=await db.from('admin_users').select('user_id').eq('user_id',user.id).maybeSingle();if(error||!admin){await db.auth.signOut();throw new Error('Ce compte ne possède pas les droits administrateur.')} startOnlineVisitors();initPromoMonthControls();$('login').hidden=true;$('dashboard').hidden=false;$('logout').hidden=false;$('who').textContent=user.email;await loadAll();const promoTarget=new URLSearchParams(location.search).get('promo');if(promoTarget){document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.tab==='promos'));['orders','promos','products','drivers'].forEach(id=>$(id).hidden=id!=='promos');renderPromos();}initTrackingMap();await refreshTracking();if(!trackingTimer)trackingTimer=setInterval(()=>{if(document.visibilityState==='visible')refreshTracking()},3000);if(!dataRefreshTimer)dataRefreshTimer=setInterval(()=>{const dialog=$('productDialog');const active=document.activeElement;const editing=dialog?.open||active?.matches('input,textarea,select');if(document.visibilityState==='visible'&&!editing&&!dataRefreshBusy)loadAll()},3000)}
 async function driverAdmin(action,body={}){const {data,error}=await db.functions.invoke('driver-portal',{body:{action,...body}});if(error)throw error;if(data?.error)throw new Error(data.error);return data}
 async function loadDrivers(){try{const data=await driverAdmin('admin_list');allDrivers=data.drivers||[];renderDrivers()}catch(e){msg('Gestion livreurs : '+e.message)}}
 async function fetchEveryOrder(){const pageSize=500;let rows=[],from=0;while(true){const {data,error}=await db.from('orders').select('*,order_items(*)').order('created_at',{ascending:false}).range(from,from+pageSize-1);if(error)throw error;rows=rows.concat(data||[]);if(!data||data.length<pageSize)break;from+=pageSize;}return rows}
