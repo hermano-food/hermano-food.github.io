@@ -153,9 +153,7 @@ function renderProducts(){
      const number=document.createElement("strong");number.className="promo-reference";number.textContent=saved.code||("PROMO #"+saved.id);
      const note=document.createElement("p");note.textContent="Envoie ce numéro en message privé à HERMANO sur Instagram. Garde cette page pour retrouver ton numéro.";
      const insta=document.createElement("a");insta.className="gold-btn full";insta.href=`https://ig.me/m/${CONFIG.instagramUsername}`;insta.target="_blank";insta.rel="noopener";insta.textContent="Ouvrir Instagram et envoyer le numéro ↗";
-     const qr=document.createElement("img");qr.className="promo-qr";qr.alt="QR Code de réservation HERMANO";qr.src="https://api.qrserver.com/v1/create-qr-code/?size=240x240&data="+encodeURIComponent(new URL("admin.html?promo="+saved.id,location.href).href);
-     const qrNote=document.createElement("small");qrNote.textContent="Présente ce QR à l’équipe HERMANO à ton arrivée.";
-     previous.append(heading,number,note,qr,qrNote,insta);container.append(previous);
+     previous.append(heading,number,note,insta);container.append(previous);
     }
    }catch(e){localStorage.removeItem(savedKey);}
   }
