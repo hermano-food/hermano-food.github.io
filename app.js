@@ -263,7 +263,7 @@ function renderProducts(){
    try{
     const response=await fetch(SUPABASE_URL+"/functions/v1/customer-submit",{method:"POST",headers:{apikey:SUPABASE_PUBLIC_KEY,Authorization:"Bearer "+SUPABASE_PUBLIC_KEY,"Content-Type":"application/json"},body:JSON.stringify({action:"promo",instagram_username:String(data.get("instagram")).trim().replace(/^@/,""),product_id:p.id,reservation_date:data.get("date"),reservation_time:time})});
     const result=await response.json();if(!response.ok)throw new Error(result.error||"Erreur d'enregistrement");
-    const id=String(result.reservation.id);const code="PROMO #"+id.toUpperCase();
+    const id=String(result.reservation.id);const code=String(result.reservation.confirmation_code||("HERMANO "+id.slice(0,6).toUpperCase()));
     const instagram=String(data.get("instagram")).trim().replace(/^@/,"");localStorage.setItem(savedKey,JSON.stringify({id,code,product:p.name,instagram,createdAt:new Date().toISOString()}));
     const confirmation=document.createElement("section");confirmation.className="promo-confirmation";
     const title=document.createElement("h3");title.textContent="Ton numéro de commande est prêt !";
@@ -272,10 +272,8 @@ function renderProducts(){
     const copy=document.createElement("button");copy.className="gold-btn full";copy.type="button";copy.textContent="Copier mon numéro";
     copy.onclick=async()=>{try{await navigator.clipboard.writeText(code);copy.textContent="Numéro copié ✓";}catch(e){copy.textContent=code;}};
     const contact=document.createElement("a");contact.className="gold-btn full";contact.href=`https://ig.me/m/${CONFIG.instagramUsername}`;contact.target="_blank";contact.rel="noopener";contact.textContent="Ouvrir Instagram et envoyer le numéro ↗";
-    const qr=document.createElement("img");qr.className="promo-qr";qr.alt="QR Code de réservation HERMANO";qr.src="https://api.qrserver.com/v1/create-qr-code/?size=240x240&data="+encodeURIComponent(new URL("admin.html?promo="+id,location.href).href);
-    const qrNote=document.createElement("small");qrNote.textContent="Présente ce QR à l’équipe HERMANO à ton arrivée.";
-    const status=document.createElement("small");status.textContent="Statut : en attente de vérification par HERMANO. Le numéro seul ne confirme pas encore la promo.";
-    confirmation.append(title,detail,ref,copy,qr,qrNote,contact,status);container.replaceChildren(confirmation);
+    const status=document.createElement("small");status.textContent="Garde cette référence et présente-la à l’équipe HERMANO. Statut : en attente de vérification.";
+    confirmation.append(title,detail,ref,copy,contact,status);container.replaceChildren(confirmation);
    }catch(error){alert("La demande n'a pas pu être enregistrée : "+error.message);}
    finally{submit.disabled=false;submit.textContent="Créer mon numéro de commande";}
   });
