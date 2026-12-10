@@ -65,12 +65,50 @@ async function loadPromoMonthSettings(){
  });
  status.textContent='اختار الأشهر اللي بغيتي تكون متاحة للحجز.';
 }
+
+const giveawayMonthNames=['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
+function initGiveawayCalendar(){
+ const year=$('giveawayCalendarYear'),month=$('giveawayCalendarMonth');if(!year||!month)return;
+ year.value=String(new Date().getFullYear());
+ month.replaceChildren(...giveawayMonthNames.map((name,i)=>{const o=document.createElement('option');o.value=String(i+1);o.textContent=name;return o;}));
+ month.value=String(new Date().getMonth()+1);
+ year.onchange=loadGiveawayCalendar;month.onchange=loadGiveawayCalendar;
+ loadGiveawayCalendar();
+}
+async function loadGiveawayCalendar(){
+ const year=Number($('giveawayCalendarYear')?.value),month=Number($('giveawayCalendarMonth')?.value),host=$('giveawayCalendarGrid'),status=$('giveawayCalendarMessage');
+ if(!host)return;if(!Number.isInteger(year)||year<2026||year>9999||month<1||month>12){status.textContent='اختار سنة وشهر صحيحين.';return;}
+ host.replaceChildren();status.textContent='كنحمّلو الأيام…';
+ const start=year+'-'+String(month).padStart(2,'0')+'-01';
+ const endDate=new Date(year,month,1),end=localDateValue(endDate);
+ const {data,error}=await db.from('tacos_familia_giveaway_day_settings').select('day_date,is_open').gte('day_date',start).lt('day_date',end);
+ if(error){status.textContent='تعذر تحميل الأيام: '+error.message;return;}
+ const closed=new Set((data||[]).filter(x=>x.is_open===false).map(x=>x.day_date));
+ const days=new Date(year,month,0).getDate(),today=localDateValue(new Date());
+ for(let d=1;d<=days;d++){
+  const date=year+'-'+String(month).padStart(2,'0')+'-'+String(d).padStart(2,'0'),isOpen=!closed.has(date);
+  const card=document.createElement('div');card.className='giveaway-day '+(isOpen?'day-open':'day-closed');
+  const top=document.createElement('div');top.className='giveaway-day-top';
+  const day=document.createElement('strong');day.textContent=String(d);
+  const state=document.createElement('span');state.textContent=isOpen?'مفتوح':'مغلق';
+  top.append(day,state);
+  const dateText=document.createElement('small');dateText.textContent=new Date(year,month-1,d).toLocaleDateString('fr-FR',{weekday:'short'});
+  const button=document.createElement('button');button.type='button';button.className=isOpen?'ghost small':'primary small';button.textContent=isOpen?'إغلاق':'فتح';
+  button.onclick=async()=>{button.disabled=true;status.textContent='كنحدّثو '+date+'…';try{
+   const {error:saveError}=await db.from('tacos_familia_giveaway_day_settings').upsert({day_date:date,is_open:!isOpen,updated_at:new Date().toISOString()},{onConflict:'day_date'});
+   if(saveError)throw saveError;await loadGiveawayCalendar();status.textContent='تحدّث نهار '+date+' بنجاح.';
+  }catch(e){button.disabled=false;status.textContent='ما قدرناش نحفظو التغيير: '+e.message;}};
+  card.append(top,dateText,button);host.append(card);
+ }
+ status.textContent='الأخضر = المشاركة مفتوحة. الأحمر = المشاركة مسدودة. اليوم: '+today+'.';
+}
+
 const PUSH_VAPID_PUBLIC_KEY='BLxjMakR_fVbdx5EBqXt2mO4Dvt9kxkZ2LTlfPDArsEnGYlY486e2v_qPXX-FGYQCk5yib9EDVLg_AH-ROJQlEU';
 function pushKeyBytes(value){const pad='='.repeat((4-value.length%4)%4);const raw=atob((value+pad).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(raw,c=>c.charCodeAt(0))}
 async function requestOrderNotifications(){if(!('Notification'in window)||!('serviceWorker'in navigator)||!('PushManager'in window)){msg('Les notifications Push ne sont pas prises en charge sur cet appareil.');return}try{const permission=await Notification.requestPermission();if(permission!=='granted'){msg('Autorise les notifications dans les paramètres du navigateur.');return}const reg=await navigator.serviceWorker.register('/sw.js');let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:pushKeyBytes(PUSH_VAPID_PUBLIC_KEY)});const {data,error}=await db.functions.invoke('driver-portal',{body:{action:'push_subscribe_admin',subscription:sub.toJSON()}});if(error||data?.error)throw error||new Error(data.error);if($('enableNotifications'))$('enableNotifications').textContent='Notifications activées ✓';msg('Notifications Push activées sur cet appareil.')}catch(e){msg('Impossible d’activer les notifications : '+(e.message||e))}}
 async function notifyNewOrder(order){if(!('Notification'in window)||Notification.permission!=='granted')return;const title='Nouvelle commande HERMANO';const body=(order.customer_name||'Client')+' · '+money(order.total)+' · '+new Date(order.created_at).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});try{const reg=await navigator.serviceWorker?.ready;if(reg)await reg.showNotification(title,{body,icon:'/icons/admin.svg',badge:'/icons/badge.svg',tag:'order-'+order.id,renotify:true,data:{url:'/admin.html'}});else new Notification(title,{body})}catch(e){console.warn('Notification:',e)}}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-async function enter(user){const {data:admin,error}=await db.from('admin_users').select('user_id').eq('user_id',user.id).maybeSingle();if(error||!admin){await db.auth.signOut();throw new Error('Ce compte ne possède pas les droits administrateur.')} startOnlineVisitors();initPromoMonthControls();$('login').hidden=true;$('dashboard').hidden=false;$('logout').hidden=false;$('who').textContent=user.email;await loadAll();const promoTarget=new URLSearchParams(location.search).get('promo');if(promoTarget){document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.tab==='promos'));['orders','promos','products','drivers'].forEach(id=>$(id).hidden=id!=='promos');renderPromos();}initTrackingMap();await refreshTracking();if(!trackingTimer)trackingTimer=setInterval(()=>{if(document.visibilityState==='visible')refreshTracking()},3000);if(!dataRefreshTimer)dataRefreshTimer=setInterval(()=>{const dialog=$('productDialog');const active=document.activeElement;const editing=dialog?.open||active?.matches('input,textarea,select');if(document.visibilityState==='visible'&&!editing&&!dataRefreshBusy)loadAll()},3000)}
+async function enter(user){const {data:admin,error}=await db.from('admin_users').select('user_id').eq('user_id',user.id).maybeSingle();if(error||!admin){await db.auth.signOut();throw new Error('Ce compte ne possède pas les droits administrateur.')} startOnlineVisitors();initPromoMonthControls();initGiveawayCalendar();$('login').hidden=true;$('dashboard').hidden=false;$('logout').hidden=false;$('who').textContent=user.email;await loadAll();const promoTarget=new URLSearchParams(location.search).get('promo');if(promoTarget){document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.tab==='promos'));['orders','promos','products','drivers'].forEach(id=>$(id).hidden=id!=='promos');renderPromos();}initTrackingMap();await refreshTracking();if(!trackingTimer)trackingTimer=setInterval(()=>{if(document.visibilityState==='visible')refreshTracking()},3000);if(!dataRefreshTimer)dataRefreshTimer=setInterval(()=>{const dialog=$('productDialog');const active=document.activeElement;const editing=dialog?.open||active?.matches('input,textarea,select');if(document.visibilityState==='visible'&&!editing&&!dataRefreshBusy)loadAll()},3000)}
 async function driverAdmin(action,body={}){const {data,error}=await db.functions.invoke('driver-portal',{body:{action,...body}});if(error)throw error;if(data?.error)throw new Error(data.error);return data}
 async function loadDrivers(){try{const data=await driverAdmin('admin_list');allDrivers=data.drivers||[];renderDrivers()}catch(e){msg('Gestion livreurs : '+e.message)}}
 async function fetchEveryOrder(){const pageSize=500;let rows=[],from=0;while(true){const {data,error}=await db.from('orders').select('*,order_items(*)').order('created_at',{ascending:false}).range(from,from+pageSize-1);if(error)throw error;rows=rows.concat(data||[]);if(!data||data.length<pageSize)break;from+=pageSize;}return rows}
