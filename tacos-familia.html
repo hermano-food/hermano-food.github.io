@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#101010">
-<meta name="description" content="Tacos Familia gratuit avec HERMANO. Première participation validée après vérification du suivi Instagram.">
+<meta name="description" content="Tacos Familia gratuit avec HERMANO. Le premier participant apparaît automatiquement. HERMANO peut annuler sa participation si le suivi Instagram n’est pas respecté.">
 <meta property="og:title" content="TACOS FAMILIA GRATUIT | HERMANO">
 <meta property="og:description" content="Participe au challenge HERMANO et tente de gagner un Tacos Familia gratuit.">
 <meta property="og:image" content="https://nvaklosmrpfihrscwhwm.supabase.co/storage/v1/object/public/product-images/products/1795771245846-o4mj4epe6oc.png">
@@ -31,15 +31,15 @@ label{display:block;margin:18px 0 8px;font-size:13px;font-weight:700;color:#e9e1
 <body><main class="wrap">
 <a class="brand" href="https://hermano-food.github.io/" style="color:inherit;text-decoration:none"><img src="images/hermano-logo-original.jpg" alt="HERMANO"><span>HERMANO<small>DO9 W HKEM</small></span></a>
 <section class="hero">
-<div class="copy"><p class="eyebrow">CHALLENGE EXCLUSIF HERMANO</p><h1>GAGNE TON<br><em>TACOS FAMILIA.</em></h1><div class="free">🌮 100% GRATUIT · 1 GAGNANT</div><p>Le premier participant qui s'inscrit avec son compte Instagram et qui suit réellement <strong>@hermano______</strong> remporte un Tacos Familia offert par HERMANO.</p>
-<div class="steps"><div class="step"><span class="num">1</span><span>Ouvre Instagram et abonne-toi à <strong>@hermano______</strong>.</span></div><div class="step"><span class="num">2</span><span>Reviens ici et saisis exactement ton nom Instagram.</span></div><div class="step"><span class="num">3</span><span>Valide ta participation. HERMANO vérifiera l'abonnement et l'ordre d'arrivée.</span></div></div>
+<div class="copy"><p class="eyebrow">CHALLENGE EXCLUSIF HERMANO</p><h1>GAGNE TON<br><em>TACOS FAMILIA.</em></h1><div class="free">🌮 100% GRATUIT · 1 GAGNANT</div><p>Le premier participant qui s’inscrit avec son compte Instagram apparaît immédiatement ici. S’il suit réellement <strong>@hermano______</strong>, il remporte le Tacos Familia offert par HERMANO.</p>
+<div class="steps"><div class="step"><span class="num">1</span><span>Ouvre Instagram et abonne-toi à <strong>@hermano______</strong>.</span></div><div class="step"><span class="num">2</span><span>Reviens ici et saisis exactement ton nom Instagram.</span></div><div class="step"><span class="num">3</span><span>Valide ta participation. Ton nom apparaît immédiatement sur cette page si tu es le premier.</span></div></div>
 </div><img class="photo" src="https://nvaklosmrpfihrscwhwm.supabase.co/storage/v1/object/public/product-images/products/1795771245846-o4mj4epe6oc.png" alt="Tacos La Famille HERMANO">
 </section>
-<section class="winner-card" id="winnerCard" aria-live="polite"><div class="cup">🏆</div><h2>LE GAGNANT HERMANO</h2><div class="winner-name" id="winnerName"></div><p class="hint">Félicitations ! Le gagnant officiel du Tacos Familia est affiché ici.</p></section>
-<section class="card"><h2>Participe maintenant</h2><p class="hint">Une seule participation par compte Instagram. Le premier compte qui suit HERMANO et s'inscrit gagne.</p>
+<section class="winner-card" id="winnerCard" aria-live="polite"><div class="cup">🏆</div><h2>PREMIER PARTICIPANT</h2><div class="winner-name" id="winnerName"></div><p class="hint">Cette personne est arrivée la première. HERMANO vérifiera son abonnement Instagram ; en cas de non-abonnement, sa participation sera annulée et la place sera libérée.</p></section>
+<section class="card"><h2>Participe maintenant</h2><p class="hint">Une seule participation par compte Instagram. Le premier compte qui s’inscrit et suit HERMANO prend la première place.</p>
 <a class="btn secondary" href="https://www.instagram.com/hermano______/" target="_blank" rel="noopener">◎ SUIVRE HERMANO SUR INSTAGRAM ↗</a>
 <form id="entryForm"><label for="instagram">Ton nom Instagram</label><input id="instagram" name="instagram" type="text" maxlength="31" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="@ton_compte" required pattern="@?[A-Za-z0-9._]{1,30}">
-<label class="check"><input id="followConfirm" type="checkbox" required><span>Je confirme être abonné(e) à <strong>@hermano______</strong>. Je comprends que HERMANO vérifiera cet abonnement avant de valider le gagnant.</span></label>
+<label class="check"><input id="followConfirm" type="checkbox" required><span>Je confirme être abonné(e) à <strong>@hermano______</strong>. Je comprends que ma participation pourra être annulée si ce n’est pas le cas.</span></label>
 <button class="btn" id="submitBtn" type="submit">JE VALIDE MA PARTICIPATION ↗</button></form>
 <div class="status" id="status" role="status" aria-live="polite"></div>
 </section>
@@ -49,8 +49,8 @@ label{display:block;margin:18px 0 8px;font-size:13px;font-weight:700;color:#e9e1
 const SUPABASE_URL="https://nvaklosmrpfihrscwhwm.supabase.co";
 const SUPABASE_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im52YWtsb3NtcnBmaWhyc2N3aHdtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUyOTcwMjEsImV4cCI6MjExMDg3MzAyMX0.qa_HbOfGiiuA_G-I-s6_NO8tl9tqecZU6JbG22bg4t0";
 const form=document.getElementById("entryForm"),button=document.getElementById("submitBtn"),status=document.getElementById("status");
-async function loadWinner(){try{const response=await fetch(SUPABASE_URL+"/functions/v1/tacos-familia-giveaway",{headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY}});if(!response.ok)return;const result=await response.json();if(result.winner?.instagram_username){document.getElementById("winnerName").textContent="@"+result.winner.instagram_username;document.getElementById("winnerCard").classList.add("show");}}catch(error){console.warn("Winner display:",error);}}
-loadWinner();
+async function loadWinner(){try{const response=await fetch(SUPABASE_URL+"/functions/v1/tacos-familia-giveaway",{headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY},cache:"no-store"});if(!response.ok)return;const result=await response.json();const card=document.getElementById("winnerCard");if(result.winner?.instagram_username){document.getElementById("winnerName").textContent="@"+result.winner.instagram_username;card.classList.add("show");}else{card.classList.remove("show");document.getElementById("winnerName").textContent="";}}catch(error){console.warn("Participant display:",error);}}
+loadWinner();setInterval(loadWinner,5000);
 form.addEventListener("submit",async event=>{
  event.preventDefault();if(!form.reportValidity())return;
  const username=document.getElementById("instagram").value.trim().replace(/^@/,"");
@@ -59,8 +59,8 @@ form.addEventListener("submit",async event=>{
  try{
   const response=await fetch(SUPABASE_URL+"/functions/v1/tacos-familia-giveaway",{method:"POST",headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY,"Content-Type":"application/json"},body:JSON.stringify({instagram_username:username})});
   const result=await response.json();if(!response.ok||!result.ok)throw new Error(result.error||"Impossible d'enregistrer la participation.");
-  status.textContent=result.is_first?"🎉 Tu es le premier participant enregistré ! HERMANO va vérifier que tu suis bien le compte. Si ton abonnement est confirmé, tu remporteras le Tacos Familia gratuit.":"✅ Ta participation est enregistrée. HERMANO vérifiera ton abonnement et l'ordre des participations.";
-  status.classList.add("show");form.reset();button.textContent="PARTICIPATION ENREGISTRÉE ✓";
+  status.textContent=result.is_first?"🎉 Tu es le premier participant enregistré ! Ton nom apparaît maintenant sur la page comme premier participant ! HERMANO vérifiera simplement ton abonnement Instagram.":"✅ Ta participation est enregistrée.";
+  status.classList.add("show");form.reset();button.textContent="PARTICIPATION ENREGISTRÉE ✓";await loadWinner();
  }catch(error){status.textContent=error.message||"Une erreur est survenue. Réessaie.";status.classList.add("show");button.textContent="RÉESSAYER ↗";button.disabled=false;}
 });
 </script>
