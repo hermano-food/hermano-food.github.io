@@ -24,7 +24,7 @@
 label{display:block;margin:18px 0 8px;font-size:13px;font-weight:700;color:#e9e1d6}input{width:100%;padding:15px 14px;border-radius:11px;border:1px solid #555;background:#0e0e0e;color:#fff;font:inherit;font-size:16px;outline:none}input:focus{border-color:var(--orange)}
 .btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;margin-top:12px;padding:13px 16px;border:0;border-radius:11px;background:linear-gradient(120deg,#f5a13c,#d87516);color:#17100a;text-decoration:none;font:900 14px 'DM Sans',sans-serif;letter-spacing:.4px;cursor:pointer}.btn.secondary{background:#242424;color:#fff;border:1px solid #555}.btn:disabled{opacity:.55;cursor:wait}
 .check{display:flex;gap:10px;align-items:flex-start;margin:15px 0;color:#d3cdc4;font-size:12px;line-height:1.5}.check input{width:18px;height:18px;flex:0 0 18px;margin:0;accent-color:var(--orange)}
-.status{display:none;margin-top:16px;padding:14px;border-radius:12px;background:#242018;border:1px solid #74501e;color:#ffe0ae;line-height:1.6;font-size:14px}.status.show{display:block}.foot{text-align:center;color:#777;font-size:11px;margin-top:22px}.foot a{color:var(--gold)}
+.status{display:none;margin-top:16px;padding:14px;border-radius:12px;background:#242018;border:1px solid #74501e;color:#ffe0ae;line-height:1.6;font-size:14px}.status.show{display:block}.winner-card{display:none;max-width:560px;margin:22px auto 0;padding:22px;text-align:center;background:linear-gradient(135deg,#33220f,#171717);border:1px solid #b77b2b;border-radius:20px;box-shadow:0 12px 38px #0008}.winner-card.show{display:block}.winner-card .cup{font-size:32px}.winner-card h2{margin:6px 0;color:#ffd18b;font:700 24px 'Playfair Display',serif}.winner-card .winner-name{display:inline-block;margin-top:8px;padding:10px 18px;border-radius:999px;background:#0e0e0e;border:1px solid #88531e;color:#fff;font-size:20px;font-weight:900}.foot{text-align:center;color:#777;font-size:11px;margin-top:22px}.foot a{color:var(--gold)}
 @media(max-width:720px){.hero{grid-template-columns:1fr;gap:18px}.photo{max-height:330px;aspect-ratio:16/10;order:-1}.copy h1{font-size:48px}.card{padding:20px 16px}}
 </style>
 </head>
@@ -35,6 +35,7 @@ label{display:block;margin:18px 0 8px;font-size:13px;font-weight:700;color:#e9e1
 <div class="steps"><div class="step"><span class="num">1</span><span>Ouvre Instagram et abonne-toi à <strong>@hermano______</strong>.</span></div><div class="step"><span class="num">2</span><span>Reviens ici et saisis exactement ton nom Instagram.</span></div><div class="step"><span class="num">3</span><span>Valide ta participation. HERMANO vérifiera l'abonnement et l'ordre d'arrivée.</span></div></div>
 </div><img class="photo" src="https://nvaklosmrpfihrscwhwm.supabase.co/storage/v1/object/public/product-images/products/1795771245846-o4mj4epe6oc.png" alt="Tacos La Famille HERMANO">
 </section>
+<section class="winner-card" id="winnerCard" aria-live="polite"><div class="cup">🏆</div><h2>LE GAGNANT HERMANO</h2><div class="winner-name" id="winnerName"></div><p class="hint">Félicitations ! Le gagnant officiel du Tacos Familia est affiché ici.</p></section>
 <section class="card"><h2>Participe maintenant</h2><p class="hint">Une seule participation par compte Instagram. Le premier compte qui suit HERMANO et s'inscrit gagne.</p>
 <a class="btn secondary" href="https://www.instagram.com/hermano______/" target="_blank" rel="noopener">◎ SUIVRE HERMANO SUR INSTAGRAM ↗</a>
 <form id="entryForm"><label for="instagram">Ton nom Instagram</label><input id="instagram" name="instagram" type="text" maxlength="31" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="@ton_compte" required pattern="@?[A-Za-z0-9._]{1,30}">
@@ -48,6 +49,8 @@ label{display:block;margin:18px 0 8px;font-size:13px;font-weight:700;color:#e9e1
 const SUPABASE_URL="https://nvaklosmrpfihrscwhwm.supabase.co";
 const SUPABASE_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im52YWtsb3NtcnBmaWhyc2N3aHdtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUyOTcwMjEsImV4cCI6MjExMDg3MzAyMX0.qa_HbOfGiiuA_G-I-s6_NO8tl9tqecZU6JbG22bg4t0";
 const form=document.getElementById("entryForm"),button=document.getElementById("submitBtn"),status=document.getElementById("status");
+async function loadWinner(){try{const response=await fetch(SUPABASE_URL+"/functions/v1/tacos-familia-giveaway",{headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY}});if(!response.ok)return;const result=await response.json();if(result.winner?.instagram_username){document.getElementById("winnerName").textContent="@"+result.winner.instagram_username;document.getElementById("winnerCard").classList.add("show");}}catch(error){console.warn("Winner display:",error);}}
+loadWinner();
 form.addEventListener("submit",async event=>{
  event.preventDefault();if(!form.reportValidity())return;
  const username=document.getElementById("instagram").value.trim().replace(/^@/,"");
