@@ -73,7 +73,21 @@ function initGiveawayCalendar(){
  month.replaceChildren(...giveawayMonthNames.map((name,i)=>{const o=document.createElement('option');o.value=String(i+1);o.textContent=name;return o;}));
  month.value=String(new Date().getMonth()+1);
  year.onchange=loadGiveawayCalendar;month.onchange=loadGiveawayCalendar;
+ $('giveawayOpenMonth').onclick=()=>setGiveawayMonth(true);$('giveawayCloseMonth').onclick=()=>setGiveawayMonth(false);
  loadGiveawayCalendar();
+}
+async function setGiveawayMonth(isOpen){
+ const year=Number($('giveawayCalendarYear')?.value),month=Number($('giveawayCalendarMonth')?.value),status=$('giveawayCalendarMessage');
+ if(!Number.isInteger(year)||year<2026||year>9999||month<1||month>12)return;
+ const button=$(isOpen?'giveawayOpenMonth':'giveawayCloseMonth');button.disabled=true;
+ try{
+  const days=new Date(year,month,0).getDate(),rows=[];
+  for(let d=1;d<=days;d++)rows.push({day_date:year+'-'+String(month).padStart(2,'0')+'-'+String(d).padStart(2,'0'),is_open:isOpen,updated_at:new Date().toISOString()});
+  const {error}=await db.from('tacos_familia_giveaway_day_settings').upsert(rows,{onConflict:'day_date'});
+  if(error)throw error;
+  await loadGiveawayCalendar();status.textContent=isOpen?'الشهر كامل تحلّ بنجاح.':'الشهر كامل تسدّ بنجاح.';
+ }catch(e){status.textContent='ما قدرناش نحدّثو الشهر: '+e.message;}
+ finally{button.disabled=false;}
 }
 async function loadGiveawayCalendar(){
  const year=Number($('giveawayCalendarYear')?.value),month=Number($('giveawayCalendarMonth')?.value),host=$('giveawayCalendarGrid'),status=$('giveawayCalendarMessage');
