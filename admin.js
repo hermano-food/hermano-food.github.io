@@ -151,14 +151,20 @@ async function updateOrder(id,status){msg('Mise à jour…');const {error}=await
 function renderGiveaway(){
  const host=$('giveawayList');if(!host)return;
  const first=allGiveawayEntries.find(x=>x.status!=='rejected');
- const winnerConfirmed=allGiveawayEntries.some(x=>x.status==='confirmed');
- host.innerHTML=allGiveawayEntries.map((entry,index)=>{
+ host.innerHTML=allGiveawayEntries.map(entry=>{
   const isFirst=first&&Number(first.id)===Number(entry.id);
-  const status=entry.status==='confirmed'?'GAGNANT CONFIRMÉ':entry.status==='rejected'?'REFUSÉ':winnerConfirmed?'Après clôture':isFirst?'PREMIER — À VÉRIFIER':'En attente';
-  const cls=entry.status==='confirmed'?'pill success':entry.status==='rejected'?'pill danger':isFirst?'pill':'pill';
-  return '<article class="record"><div><h3>#'+esc(entry.id)+' · @'+esc(entry.instagram_username)+'</h3><p><a href="https://www.instagram.com/'+encodeURIComponent(entry.instagram_username)+'/" target="_blank" rel="noopener">Voir le compte Instagram ↗</a></p><p>Participation : '+new Date(entry.created_at).toLocaleString('fr-FR')+'</p><span class="'+cls+'">'+status+'</span></div><div class="record-actions">'+(entry.status==='pending'&&!winnerConfirmed?'<button class="primary" data-giveaway-action="confirm" data-id="'+entry.id+'">Confirmer le Follow + gagnant</button><button class="ghost" data-giveaway-action="reject" data-id="'+entry.id+'">Refuser / passer au suivant</button>':'')+'</div></article>';
+  const status=entry.status==='rejected'?'ANNULÉ':isFirst?'PREMIER PARTICIPANT — EN TÊTE':'Après le premier';
+  const cls=entry.status==='rejected'?'pill danger':isFirst?'pill success':'pill';
+  return '<article class="record"><div><h3>#'+esc(entry.id)+' · @'+esc(entry.instagram_username)+'</h3><p><a href="https://www.instagram.com/'+encodeURIComponent(entry.instagram_username)+'/" target="_blank" rel="noopener">Voir le compte Instagram ↗</a></p><p>Participation : '+new Date(entry.created_at).toLocaleString('fr-FR')+'</p><span class="'+cls+'">'+status+'</span></div><div class="record-actions">'+(isFirst&&entry.status!=='rejected'?'<button class="ghost" data-giveaway-action="cancel" data-id="'+entry.id+'">Annuler / libérer la place</button>':'')+'</div></article>';
  }).join('')||'<div class="empty">Aucune participation pour le moment.</div>';
- document.querySelectorAll('[data-giveaway-action]').forEach(button=>button.onclick=async()=>{const id=button.dataset.id,action=button.dataset.giveawayAction;const entry=allGiveawayEntries.find(x=>String(x.id)===String(id));if(!entry)return;const question=action==='confirm'?'Confirmer que @'+entry.instagram_username suit HERMANO et lui attribuer le Tacos Familia ?':'Refuser @'+entry.instagram_username+' et passer au participant suivant ?';if(!confirm(question))return;button.disabled=true;const {error}=await db.from('tacos_familia_giveaway_entries').update({status:action==='confirm'?'confirmed':'rejected'}).eq('id',id);if(error){msg('Mise à jour impossible : '+error.message);button.disabled=false;return}await loadAll();});
+ document.querySelectorAll('[data-giveaway-action="cancel"]').forEach(button=>button.onclick=async()=>{
+  const id=button.dataset.id,entry=allGiveawayEntries.find(x=>String(x.id)===String(id));if(!entry)return;
+  if(!confirm('Annuler la participation de @'+entry.instagram_username+' ? Le prochain client pourra s’inscrire automatiquement.'))return;
+  button.disabled=true;
+  const {error}=await db.from('tacos_familia_giveaway_entries').update({status:'rejected'}).eq('id',id);
+  if(error){msg('Annulation impossible : '+error.message);button.disabled=false;return}
+  await loadAll();msg('Participation annulée. La place est de nouveau libre.');
+ });
 }
 function renderPromos(){
  const filter=$('promoFilter').value;
