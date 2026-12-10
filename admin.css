@@ -61,3 +61,6 @@
 .giveaway-day.day-closed .giveaway-day-top span{color:#ff8585}
 .giveaway-day button{width:100%;padding:7px 4px;font-size:11px}
 @media(max-width:700px){.giveaway-calendar-admin{padding:12px}.giveaway-calendar-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.giveaway-day{padding:8px}.giveaway-calendar-pickers{grid-template-columns:1fr 1fr}}
+
+.giveaway-month-actions{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 16px}
+.giveaway-month-actions button{min-width:145px}
