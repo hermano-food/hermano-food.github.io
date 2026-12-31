@@ -177,11 +177,11 @@ function renderGiveaway(){
 function renderPromos(){
  const filter=$('promoFilter').value;
  const visiblePromos=allPromos.filter(p=>filter==='all'||(filter==='cancelled'&&(p.status==='cancelled'||p.status==='rejected'))||p.status===filter);
- const months=[...new Set(visiblePromos.map(p=>monthKey(p.created_at)))].sort((a,b)=>b.localeCompare(a));
+ const months=[...new Set(visiblePromos.map(p=>monthKey(p.reservation_date)))].sort((a,b)=>b.localeCompare(a));
  const currentMonth=monthKey(new Date());
  const target=new URLSearchParams(location.search).get('promo');
  $('promosList').innerHTML=months.map(month=>{
-  const monthPromos=visiblePromos.filter(p=>monthKey(p.created_at)===month);
+  const monthPromos=visiblePromos.filter(p=>monthKey(p.reservation_date)===month);
   const cards=monthPromos.map(p=>{
    const username=String(p.instagram_username||'').replace(/^@/,'');
    const follow=p.instagram_followed===true?'OUI':p.instagram_followed===false?'NON':'À VÉRIFIER';
