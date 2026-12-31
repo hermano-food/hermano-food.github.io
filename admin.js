@@ -150,20 +150,28 @@ $('trackingStatus').textContent=fresh+' livreur(s) GPS récent(s) / '+deliveries
 async function updateOrder(id,status){msg('Mise à jour…');const {error}=await db.from('orders').update({status,updated_at:new Date().toISOString()}).eq('id',id);if(error){msg(error.message);return}await loadAll()}
 function renderGiveaway(){
  const host=$('giveawayList');if(!host)return;
- const first=allGiveawayEntries.find(x=>x.status!=='rejected');
- host.innerHTML=allGiveawayEntries.map(entry=>{
-  const isFirst=first&&Number(first.id)===Number(entry.id);
-  const status=entry.status==='rejected'?'ANNULÉ':isFirst?'PREMIER PARTICIPANT — EN TÊTE':'Après le premier';
-  const cls=entry.status==='rejected'?'pill danger':isFirst?'pill success':'pill';
-  return '<article class="record"><div><h3>#'+esc(entry.id)+' · @'+esc(entry.instagram_username)+'</h3><p><a href="https://www.instagram.com/'+encodeURIComponent(entry.instagram_username)+'/" target="_blank" rel="noopener">Voir le compte Instagram ↗</a></p><p>Participation : '+new Date(entry.created_at).toLocaleString('fr-FR')+'</p><span class="'+cls+'">'+status+'</span></div><div class="record-actions">'+(isFirst&&entry.status!=='rejected'?'<button class="ghost" data-giveaway-action="cancel" data-id="'+entry.id+'">Annuler / libérer la place</button>':'')+'</div></article>';
+ const groups=[...new Set(allGiveawayEntries.map(x=>String(x.month_start||x.created_at||'').slice(0,7)).filter(Boolean))].sort((a,b)=>b.localeCompare(a));
+ const currentMonth=monthKey(new Date());
+ host.innerHTML=groups.map(month=>{
+  const entries=allGiveawayEntries.filter(x=>String(x.month_start||x.created_at||'').slice(0,7)===month);
+  const first=entries.find(x=>x.status!=='rejected');
+  const cards=entries.map(entry=>{
+   const isFirst=first&&Number(first.id)===Number(entry.id);
+   const status=entry.status==='rejected'?'ANNULÉ':isFirst?'PREMIER PARTICIPANT — EN TÊTE':'Après le premier';
+   const cls=entry.status==='rejected'?'pill danger':isFirst?'pill success':'pill';
+   return '<article class="record"><div><h3>#'+esc(entry.id)+' · @'+esc(entry.instagram_username)+'</h3><p><a href="https://www.instagram.com/'+encodeURIComponent(entry.instagram_username)+'/" target="_blank" rel="noopener">Voir le compte Instagram ↗</a></p><p>Participation : '+new Date(entry.created_at).toLocaleString('fr-FR')+'</p><span class="'+cls+'">'+status+'</span></div><div class="record-actions">'+(isFirst&&entry.status!=='rejected'?'<button class="ghost" data-giveaway-action="cancel" data-id="'+entry.id+'">Annuler / libérer la place</button>':'')+'</div></article>';
+  }).join('');
+  const [year,number]=month.split('-').map(Number);
+  const title=new Date(year,number-1,1).toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
+  return '<details class="month-group" '+(month===currentMonth?'open':'')+'><summary><span>'+esc(title)+'</span><span class="month-meta">'+entries.length+' participation(s)</span></summary><div class="month-orders">'+cards+'</div></details>';
  }).join('')||'<div class="empty">Aucune participation pour le moment.</div>';
  document.querySelectorAll('[data-giveaway-action="cancel"]').forEach(button=>button.onclick=async()=>{
   const id=button.dataset.id,entry=allGiveawayEntries.find(x=>String(x.id)===String(id));if(!entry)return;
-  if(!confirm('Annuler la participation de @'+entry.instagram_username+' ? Le prochain client pourra s’inscrire automatiquement.'))return;
+  if(!confirm('Annuler la participation de @'+entry.instagram_username+' ? Le prochain participant de ce mois prendra la première place.'))return;
   button.disabled=true;
   const {error}=await db.from('tacos_familia_giveaway_entries').update({status:'rejected'}).eq('id',id);
   if(error){msg('Annulation impossible : '+error.message);button.disabled=false;return}
-  await loadAll();msg('Participation annulée. La place est de nouveau libre.');
+  await loadAll();msg('Participation annulée. La place est libérée pour ce mois.');
  });
 }
 function renderPromos(){
